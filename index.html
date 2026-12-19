@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>La Micho • Nuevo Pedido</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen pb-28">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-pink-600 via-rose-600 to-fuchsia-600 text-white shadow-md">
+    <div class="max-w-3xl mx-auto px-4 pt-4 pb-5">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-2xl leading-none" aria-hidden="true">🍭</span>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">La Micho • Nuevo Pedido</h1>
+            <p id="headerSubtitle" class="text-xs text-pink-100">Elige tus sabores y envía tu pedido en segundos</p>
+          </div>
+        </div>
+        <button id="btnResetAsk" type="button" class="text-xs font-semibold bg-white/15 hover:bg-white/25 active:bg-white/30 px-3 py-1.5 rounded-full transition">
+          Limpiar
+        </button>
+      </div>
+
+      <!-- Client & Route Info -->
+      <div class="mt-4 space-y-2">
+        <div>
+          <label for="clientName" class="block text-[11px] font-semibold uppercase tracking-wider text-pink-100 mb-1">Cliente</label>
+          <input id="clientName" type="text" placeholder="Nombre del cliente" class="w-full rounded-xl bg-white text-slate-900 placeholder-slate-400 px-3.5 py-2.5 text-sm font-medium shadow-sm focus:outline-none focus:ring-2 focus:ring-pink-300" />
+        </div>
+        <p class="text-xs text-pink-50 bg-white/15 rounded-xl px-3 py-2 leading-snug">
+          📅 La entrega se hará en tu próximo día de entrega. En caso de necesitar otro día, especifícalo en notas.
+        </p>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sticky Search & Filters -->
+  <div class="sticky top-0 z-20 bg-slate-50/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-3xl mx-auto px-4 py-2.5 space-y-2">
+      <div class="flex items-center gap-2">
+        <div class="relative flex-1">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm" aria-hidden="true">🔍</span>
+          <input id="searchInput" type="search" placeholder="Buscar sabor (ej. fresa, ferrero, mango...)" class="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500" />
+        </div>
+        <button id="btnOnlySelected" type="button" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition">
+          Solo elegidos (<span id="selectedBadgeCount">0</span>)
+        </button>
+      </div>
+      <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </div>
+  </div>
+
+  <!-- Catalog Container -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 space-y-4">
+    <div id="catalogContainer" class="space-y-4"></div>
+
+    <!-- Notes -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+      <label for="orderNotes" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Notas adicionales (opcional)</label>
+      <textarea id="orderNotes" rows="2" placeholder="Ej. Bolsita individual en paletas minis, entregar después de las 11 am..." class="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-pink-500"></textarea>
+    </section>
+  </main>
+
+  <!-- Sticky Bottom Summary Bar -->
+  <div class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="min-w-0">
+        <div id="summaryCounts" class="text-xs text-slate-500 font-medium truncate">
+          0 paletas/extras · 0 botes 5L
+        </div>
+        <div class="text-lg sm:text-xl font-extrabold text-slate-900 leading-tight" id="grandTotal">$0.00</div>
+      </div>
+      <button id="btnOpenSummary" type="button" class="shrink-0 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm sm:text-base px-5 py-3 rounded-xl shadow-sm transition flex items-center gap-2">
+        <span>Ver y Enviar</span>
+        <span aria-hidden="true">→</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Order Summary Modal -->
+  <div id="summaryModal" class="fixed inset-0 z-40 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">Resumen del Pedido</h2>
+          <p id="modalSubtitle" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="btnCloseSummary" type="button" class="text-slate-400 hover:text-slate-700 text-xl font-bold px-2 py-1 leading-none">×</button>
+      </div>
+
+      <div id="modalBody" class="p-5 overflow-y-auto space-y-4 text-sm flex-1"></div>
+
+      <div class="p-4 border-t border-slate-200 bg-slate-50 space-y-2">
+        <div class="flex items-center justify-between text-base font-extrabold text-slate-900 pb-1">
+          <span>Total estimado</span>
+          <span id="modalTotal">$0.00</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2.5">
+          <button id="btnCopyOrder" type="button" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm py-3 rounded-xl transition">
+            Copiar texto
+          </button>
+          <a id="btnSendWhatsApp" href="#whatsapp" target="_blank" rel="noopener noreferrer" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-3 rounded-xl transition text-center flex items-center justify-center gap-1.5">
+            Enviar por WhatsApp
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-sm rounded-2xl p-5 shadow-xl space-y-4">
+      <div>
+        <h3 class="text-base font-bold text-slate-900">¿Limpiar todo el pedido?</h3>
+        <p class="text-xs text-slate-500 mt-1">Se pondrán en cero todas las cantidades seleccionadas.</p>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnCancelReset" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+        <button id="btnConfirmReset" type="button" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 hover:bg-rose-700 text-white">Sí, limpiar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg"></div>
+
+  <script>
+    const WHATSAPP_NUMBER = '5213322345692';
+
+    function normalizeKey(str) {
+      return (str || '')
+        .replace(/_/g, ' ')
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 1. CLIENTES CON PRECIOS ANTERIORES
+    const CLIENTES_PRECIOS_VIEJOS = [
+      'Tienda Arvento',
+      'Cuñada San Sebastian',
+      'Rosendo',
+      'San Sebastian',
+      'Teresa Vargas',
+      'Tania Betancourt',
+      'Rocio Snkacks',
+      'Señora Rosa',
+      'Paty',
+      'Rosa García',
+      'Angel fresno',
+      'Jorge',
+      'Lorena',
+      'Angel Acosta',
+      'Luis Puente'
+    ];
+
+    const PRECIOS_VIEJOS_CATEGORIAS = {
+      agua: 10,
+      agua_light: 12,
+      leche: 12,
+      leche_light: 14,
+      especiales: 14,
+      helados_trad: 190,
+      helados_esp: 220
+    };
+
+    const PRECIOS_VIEJOS_EXTRAS = {
+      ext_0: 18,
+      ext_1: 250,
+      ext_2: 18,
+      ext_3: 12,
+      ext_4: 300,
+      ext_5: 270,
+      ext_6: 30,
+      ext_7: 17,
+      ext_8: 17,
+      ext_9: 17,
+      ext_11: 17,
+      ext_12: 17,
+      ext_13: 12,
+      ext_14: 12,
+      ext_15: 12,
+      ext_16: 17,
+      ext_17: 3.5,
+      ext_18: 7,
+      ext_19: 8,
+      ext_20: 4,
+      ext_21: 4,
+      ext_22: 13,
+      ext_23: 16,
+      ext_24: 17,
+      ext_25: 8,
+      ext_26: 10,
+      ext_27: 8,
+      ext_28: 8
+    };
+
+    // 2. PERFILES ESPECIALES
+    const CLIENT_PROFILES = {
+      'leon polar': {
+        displayName: 'León Polar',
+        subtitle: 'Catálogo con Helados 14L',
+        allowedCategories: [
+          'agua', 'agua_light', 'leche', 'especiales', 'leche_light',
+          'extras', 'helados_trad_14l', 'helados_esp_14l'
+        ],
+        boteSizeLabel: '14L',
+        includeImporte14L: true,
+        categoryPrices: {
+          helados_trad_14l: 490,
+          helados_esp_14l: 560
+        }
+      }
+    };
+
+    CLIENTES_PRECIOS_VIEJOS.forEach(name => {
+      CLIENT_PROFILES[normalizeKey(name)] = {
+        displayName: name,
+        subtitle: 'Lista de precios vigente para tu cuenta',
+        allowedCategories: null,
+        boteSizeLabel: '5L',
+        categoryPrices: PRECIOS_VIEJOS_CATEGORIAS,
+        itemPrices: PRECIOS_VIEJOS_EXTRAS
+      };
+    });
+
+    const SABORES_HELADO_TRAD = [
+      'Galleta', 'Monstruo come galletas', 'Fresa', 'Gansito', 'Vainilla',
+      'Chocochip', 'Chocolate', 'Ferrero', 'Zarzamora con queso', 'Cereales',
+      'Yogurt natural', 'Fresas con crema', 'Chicle', 'Nuez', 'Coco', 'Mamey',
+      'Chocomenta', 'Beso de ángel', 'Chongos', 'Mazapán', 'Bayleis', 'Pistache',
+      'Yogurt con frutas rojas', 'Capuchino', 'Pay de limón', 'Mantequilla', 'Elote',
+      'Taro', 'Cajeta', 'Arándanos secos', 'Limón (Agua)', 'Mango (Agua)', 'Fresa (Agua)'
+    ];
+
+    const SABORES_HELADO_ESP = [
+      'Chocorrol', 'Pingüino', 'Kinder delice', 'Huevito Kinder'
+    ];
+
+    // 3. CATÁLOGO MAESTRO
+    const CATALOG = [
+      {
+        id: 'agua',
+        title: 'Paletas de Agua',
+        badge: '$11 c/u',
+        unitLabel: 'paletas',
+        isBote: false,
+        items: [
+          'Arcoiris de agua', 'Chicle de agua', 'Coco (agua)', 'Fresa', 'Fruta del Dragón',
+          'Frutos rojos', 'Grosella', 'Guanábana', 'Guayaba', 'Jamaica', 'Kiwi con fresa',
+          'Limón', 'Limón con chamoy', 'Limón con Panditas', 'Mandarina', 'Mango',
+          'Mango con chile', 'Mango con rellerindo', 'Maracuyá', 'Michelada de mango',
+          'Pelón Pelo Rico', 'Picafresa', 'Pico de gallo', 'Piña', 'Pulparindo',
+          'Skwinkles', 'Sandia', 'Tamarindo', 'Uva'
+        ].map((name, i) => ({ id: `agua_${i}`, name, price: 11 }))
+      },
+      {
+        id: 'agua_light',
+        title: 'Agua Light',
+        badge: '$13 c/u',
+        unitLabel: 'paletas',
+        isBote: false,
+        items: [
+          'Fresa', 'Frutos Rojos', 'Guayaba', 'Limón', 'Kiwi con fresa', 'Mango con chile'
+        ].map((name, i) => ({ id: `al_${i}`, name: `${name} (Light)`, price: 13 }))
+      },
+      {
+        id: 'leche',
+        title: 'Paletas de Leche',
+        badge: '$13 c/u',
+        unitLabel: 'paletas',
+        isBote: false,
+        items: [
+          'Arcoiris', 'Beso de ángel', 'Cajeta', 'Capuchino', 'Carlos V', 'Cereales',
+          'Chantilly', 'Chemise', 'Chicle', 'Chocochip', 'Chocolate', 'Chongos',
+          'Ciruela Pasa', 'Coco', 'Ferrero', 'Fresa', 'Fresas con crema',
+          'Fresa rellena de lechera', 'Frutos rojos en Yoghurt', 'Galleta',
+          'Mango con Philadelphia', 'Mamey', 'Mazapán', 'Monstruo come galletas',
+          'Nuez', 'Nutella', 'Pay de limón', 'Pistache', 'Plátano Rellena de Nutella',
+          'Taro con fresa', 'Tiburones con mora azul', 'Vainilla',
+          'Vainilla con ate de membrillo', 'Vainilla con pasas', 'Yoghurt natural',
+          'Yoghurt rellena de chocolate', 'Zarzamora con queso'
+        ].map((name, i) => ({ id: `leche_${i}`, name, price: 13 }))
+      },
+      {
+        id: 'especiales',
+        title: 'Paletas Especiales',
+        badge: '$16 c/u',
+        unitLabel: 'paletas',
+        isBote: false,
+        items: [
+          'Bayleis', 'Bubulubu', 'Cheesecake', 'Chocoretas', 'Chocorrol', 'Chocotorro',
+          'Crunch', 'Crunch con yogur rellena', 'Gansito', 'Dalmata', 'Kinder delice',
+          'Kit Kat', 'Magnum', 'Minions', 'Paleta Payaso', 'Pan de Muerto',
+          'Taro con biscoff', 'Pingüinos', 'Snickers'
+        ].map((name, i) => ({ id: `esp_${i}`, name, price: 16 }))
+      },
+      {
+        id: 'leche_light',
+        title: 'Leche Light',
+        badge: '$14 c/u',
+        unitLabel: 'paletas',
+        isBote: false,
+        items: [
+          'Fresa', 'Fresas con crema', 'Frutos rojos con yogurt', 'Nuez',
+          'Cereales con yogurt', 'Yogurt Natural'
+        ].map((name, i) => ({ id: `ll_${i}`, name: `${name} (Light)`, price: 14 }))
+      },
+      {
+        id: 'extras',
+        title: 'Extras y Especialidades',
+        badge: 'Precio unitario',
+        unitLabel: 'piezas',
+        isBote: false,
+        items: [
+          ['Paleta de Nuez Entera', 18], ['Cubeta de Agua', 330], ['Agua de litro', 18],
+          ['Agua de medio litro', 13], ['Frappé 12L', 330], ['Chantilly 4 kg', 270],
+          ['Litro de frappé', 35], ['Mangonadas', 18], ['Chamoyadas', 18],
+          ['Vasitos de helado grande', 18], ['Vasito de helado chico', 13],
+          ['Vasitos de frappé café', 18], ['Vasitos de frappé de galleta', 18],
+          ['Campana de Nuez', 13], ['Campana de oreo', 13], ['Campana Vainilla r/cajeta', 13],
+          ['Cono sorpresa', 18], ['Paletitas', 4], ['Hexagonal', 7],
+          ['Hexagonal Chemise', 8], ['Paletitas gansito', 5], ['Paletitas minions', 5],
+          ['Sumbananas', 15], ['Esquimal', 17], ['Esquimal con nuez', 18],
+          ['Sandwich fresa', 9], ['Sandwich de Oreo', 11], ['Sandwich vainilla', 9],
+          ['Sandwich chocolate', 9]
+        ].map(([name, price], i) => ({ id: `ext_${i}`, name, price }))
+      },
+      {
+        id: 'helados_trad',
+        title: 'Helados Tradicionales 5L',
+        badge: '$210 / bote',
+        unitLabel: 'botes',
+        isBote: true,
+        items: SABORES_HELADO_TRAD.map((name, i) => ({ id: `ht_${i}`, name, price: 210 }))
+      },
+      {
+        id: 'helados_esp',
+        title: 'Helados Especiales 5L',
+        badge: '$220 / bote',
+        unitLabel: 'botes',
+        isBote: true,
+        items: SABORES_HELADO_ESP.map((name, i) => ({ id: `he_${i}`, name, price: 220 }))
+      },
+      {
+        id: 'helados_trad_14l',
+        title: 'Helados Tradicionales 14L',
+        badge: '$490 / bote',
+        unitLabel: 'botes',
+        isBote: true,
+        onlyForProfiles: true,
+        items: SABORES_HELADO_TRAD.map((name, i) => ({ id: `ht14_${i}`, name, price: 490 }))
+      },
+      {
+        id: 'helados_esp_14l',
+        title: 'Helados Especiales 14L',
+        badge: '$560 / bote',
+        unitLabel: 'botes',
+        isBote: true,
+        onlyForProfiles: true,
+        items: SABORES_HELADO_ESP.map((name, i) => ({ id: `he14_${i}`, name, price: 560 }))
+      }
+    ];
+
+    // 4. DETECCIÓN DE ENLACE PERSONALIZADO (?cliente=...)
+    const urlParams = new URLSearchParams(window.location.search);
+    const rawClientParam = urlParams.get('cliente') || '';
+    const cleanedUrlClient = rawClientParam.replace(/_/g, ' ').trim();
+    const clientKey = normalizeKey(cleanedUrlClient);
+    const activeProfile = clientKey ? (CLIENT_PROFILES[clientKey] || null) : null;
+
+    const boteSizeLabel = activeProfile?.boteSizeLabel || '5L';
+    const STORAGE_KEY = clientKey
+      ? `lamicho_order_draft_v2_${clientKey.replace(/\s+/g, '_')}`
+      : 'lamicho_order_draft_v2_default';
+
+    const ACTIVE_CATALOG = CATALOG
+      .filter(cat => {
+        if (activeProfile && Array.isArray(activeProfile.allowedCategories)) {
+          return activeProfile.allowedCategories.includes(cat.id);
+        }
+        return !cat.onlyForProfiles;
+      })
+      .map(cat => {
+        const catPriceOverride = activeProfile?.categoryPrices?.[cat.id];
+        const itemPriceOverrides = activeProfile?.itemPrices || {};
+        let items = cat.items.map(item => {
+          const finalPrice = itemPriceOverrides[item.id] ?? catPriceOverride ?? item.price;
+          return { ...item, price: finalPrice };
+        });
+
+        if (cat.id === 'extras' && activeProfile?.includeImporte14L) {
+          items = [{ id: 'ext_importe_14l', name: 'Importe bote 14L', price: 100 }, ...items];
+        }
+
+        const badge = catPriceOverride != null
+          ? `${formatMoney(catPriceOverride)} ${cat.isBote ? '/ bote' : 'c/u'}`
+          : cat.badge;
+        return { ...cat, badge, items };
+      });
+
+    if (activeProfile?.subtitle) {
+      document.getElementById('headerSubtitle').textContent = activeProfile.subtitle;
+    }
+
+    const ITEM_MAP = {};
+    ACTIVE_CATALOG.forEach(cat => {
+      cat.items.forEach(item => {
+        ITEM_MAP[item.id] = { ...item, catId: cat.id, catTitle: cat.title, isBote: cat.isBote };
+      });
+    });
+
+    const state = {
+      clientName: activeProfile?.displayName || cleanedUrlClient || '',
+      notes: '',
+      search: '',
+      activeCategory: 'all',
+      onlySelected: false,
+      quantities: {}
+    };
+
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && typeof parsed === 'object') {
+          if (!state.clientName && parsed.clientName) {
+            state.clientName = parsed.clientName;
+          }
+          state.notes = parsed.notes || '';
+          state.quantities = parsed.quantities || {};
+        }
+      }
+    } catch (e) {}
+
+    function saveDraft() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          clientName: state.clientName,
+          notes: state.notes,
+          quantities: state.quantities
+        }));
+      } catch (e) {}
+    }
+
+    function formatMoney(n) {
+      return '$' + Number(n || 0).toLocaleString('es-MX', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function renderCategoryTabs() {
+      const container = document.getElementById('categoryTabs');
+      const tabs = [{ id: 'all', label: 'Todas' }, ...ACTIVE_CATALOG.map(c => ({ id: c.id, label: c.title }))];
+      container.innerHTML = tabs.map(t => {
+        const active = state.activeCategory === t.id;
+        return `<button type="button" data-cat="${escapeHtml(t.id)}" class="cat-tab shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full transition ${
+          active
+            ? 'bg-pink-600 text-white shadow-sm'
+            : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
+        }">${escapeHtml(t.label)}</button>`;
+      }).join('');
+    }
+
+    function renderCatalog() {
+      const container = document.getElementById('catalogContainer');
+      const q = state.search.trim().toLowerCase();
+      let html = '';
+
+      ACTIVE_CATALOG.forEach(cat => {
+        if (state.activeCategory !== 'all' && state.activeCategory !== cat.id) return;
+
+        const filteredItems = cat.items.filter(item => {
+          const qty = state.quantities[item.id] || 0;
+          if (state.onlySelected && qty <= 0) return false;
+          if (q && !item.name.toLowerCase().includes(q) && !cat.title.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (filteredItems.length === 0) return;
+
+        let catQty = 0;
+        let catSub = 0;
+        cat.items.forEach(item => {
+          const qty = state.quantities[item.id] || 0;
+          catQty += qty;
+          catSub += qty * item.price;
+        });
+
+        html += `
+          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900 truncate">${escapeHtml(cat.title)}</h2>
+                <span class="text-[11px] font-semibold bg-pink-100 text-pink-700 px-2 py-0.5 rounded-full shrink-0">${escapeHtml(cat.badge)}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-xs font-bold ${catSub > 0 ? 'text-emerald-700' : 'text-slate-400'}">
+                  ${catQty > 0 ? `${catQty} · ${formatMoney(catSub)}` : '$0.00'}
+                </span>
+              </div>
+            </div>
+            <div class="divide-y divide-slate-100">
+              ${filteredItems.map(item => {
+                const qty = state.quantities[item.id] || 0;
+                const rowSub = qty * item.price;
+                return `
+                  <div class="px-4 py-2.5 flex items-center justify-between gap-3 ${qty > 0 ? 'bg-pink-50/40' : ''}">
+                    <div class="min-w-0 flex-1">
+                      <div class="text-sm font-medium text-slate-800 truncate">${escapeHtml(item.name)}</div>
+                      <div class="text-[11px] text-slate-500">
+                        ${formatMoney(item.price)} ${qty > 0 ? `<span class="text-emerald-700 font-semibold">· Subtotal: ${formatMoney(rowSub)}</span>` : ''}
+                      </div>
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                      <button type="button" data-action="dec" data-id="${escapeHtml(item.id)}" class="w-8 h-8 rounded-lg border border-slate-200 bg-white hover:bg-slate-100 active:bg-slate-200 text-slate-700 font-bold text-base flex items-center justify-center">−</button>
+                      <input type="number" min="0" inputmode="numeric" data-action="input" data-id="${escapeHtml(item.id)}" value="${qty > 0 ? qty : ''}" placeholder="0" class="w-12 h-8 text-center rounded-lg border border-slate-200 bg-white text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-pink-500" />
+                      <button type="button" data-action="inc" data-id="${escapeHtml(item.id)}" class="w-8 h-8 rounded-lg bg-pink-600 hover:bg-pink-700 active:bg-pink-800 text-white font-bold text-base flex items-center justify-center">+</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </section>
+        `;
+      });
+
+      if (!html) {
+        html = `
+          <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+            No hay sabores que coincidan con tu filtro.
+          </div>
+        `;
+      }
+
+      container.innerHTML = html;
+      updateTotals();
+    }
+
+    function updateTotals() {
+      let pieces = 0;
+      let botes = 0;
+      let total = 0;
+      let selectedCount = 0;
+
+      Object.entries(state.quantities).forEach(([id, qty]) => {
+        if (!qty || qty <= 0) return;
+        const item = ITEM_MAP[id];
+        if (!item) return;
+        selectedCount += 1;
+        if (item.isBote) botes += qty;
+        else pieces += qty;
+        total += qty * item.price;
+      });
+
+      document.getElementById('summaryCounts').textContent = `${pieces} paletas/extras · ${botes} botes ${boteSizeLabel}`;
+      document.getElementById('grandTotal').textContent = formatMoney(total);
+      document.getElementById('selectedBadgeCount').textContent = selectedCount;
+    }
+
+    function buildOrderText() {
+      const client = state.clientName.trim() || 'Sin especificar';
+      const lines = [
+        `🍭 *PEDIDO LA MICHO*`,
+        `👤 *Cliente:* ${client}`,
+        ''
+      ];
+
+      let grandTotal = 0;
+      let totalPieces = 0;
+      let totalBotes = 0;
+
+      ACTIVE_CATALOG.forEach(cat => {
+        const chosen = cat.items.filter(i => (state.quantities[i.id] || 0) > 0);
+        if (chosen.length === 0) return;
+        lines.push(`*${cat.title}*`);
+        let sub = 0;
+        chosen.forEach(i => {
+          const qty = state.quantities[i.id];
+          const lineTotal = qty * i.price;
+          sub += lineTotal;
+          if (cat.isBote) totalBotes += qty;
+          else totalPieces += qty;
+          lines.push(`- ${qty} ${i.name} (${formatMoney(lineTotal)})`);
+        });
+        grandTotal += sub;
+        lines.push('');
+      });
+
+      if (state.notes.trim()) {
+        lines.push(`📝 *Notas:* ${state.notes.trim()}`);
+        lines.push('');
+      }
+
+      lines.push(`📦 *Piezas/extras:* ${totalPieces} | *Botes ${boteSizeLabel}:* ${totalBotes}`);
+      lines.push(`💰 *TOTAL ESTIMADO:* ${formatMoney(grandTotal)}`);
+      return lines.join('\n');
+    }
+
+    function openSummaryModal() {
+      const hasItems = Object.values(state.quantities).some(q => q > 0);
+      if (!hasItems) {
+        showToast('Agrega al menos 1 producto antes de enviar');
+        return;
+      }
+
+      const client = state.clientName.trim() || 'Sin especificar';
+      document.getElementById('modalSubtitle').textContent = `Cliente: ${client} • Próximo día de entrega`;
+
+      let grandTotal = 0;
+      let bodyHtml = '';
+
+      ACTIVE_CATALOG.forEach(cat => {
+        const chosen = cat.items.filter(i => (state.quantities[i.id] || 0) > 0);
+        if (chosen.length === 0) return;
+        let sub = 0;
+        const rows = chosen.map(i => {
+          const qty = state.quantities[i.id];
+          const lineTotal = qty * i.price;
+          sub += lineTotal;
+          return `
+            <div class="flex items-center justify-between py-1">
+              <span class="text-slate-700"><strong class="text-slate-900">${qty}×</strong> ${escapeHtml(i.name)}</span>
+              <span class="font-semibold text-slate-800">${formatMoney(lineTotal)}</span>
+            </div>
+          `;
+        }).join('');
+        grandTotal += sub;
+
+        bodyHtml += `
+          <div class="border border-slate-200 rounded-xl p-3 bg-slate-50/60">
+            <div class="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-pink-700 mb-1.5">
+              <span>${escapeHtml(cat.title)}</span>
+              <span>${formatMoney(sub)}</span>
+            </div>
+            <div class="divide-y divide-slate-200/70">${rows}</div>
+          </div>
+        `;
+      });
+
+      if (state.notes.trim()) {
+        bodyHtml += `
+          <div class="border border-amber-200 bg-amber-50 rounded-xl p-3 text-xs text-amber-900">
+            <strong>Notas:</strong> ${escapeHtml(state.notes.trim())}
+          </div>
+        `;
+      }
+
+      document.getElementById('modalBody').innerHTML = bodyHtml;
+      document.getElementById('modalTotal').textContent = formatMoney(grandTotal);
+
+      const waText = encodeURIComponent(buildOrderText());
+      document.getElementById('btnSendWhatsApp').href = `https://wa.me/${WHATSAPP_NUMBER}?text=${waText}`;
+      document.getElementById('summaryModal').classList.remove('hidden');
+    }
+
+    function setQty(id, value) {
+      const n = Math.max(0, parseInt(value, 10) || 0);
+      if (n === 0) delete state.quantities[id];
+      else state.quantities[id] = n;
+      saveDraft();
+    }
+
+    // Event Listeners
+    document.getElementById('clientName').value = state.clientName;
+    document.getElementById('orderNotes').value = state.notes;
+
+    document.getElementById('clientName').addEventListener('input', e => {
+      state.clientName = e.target.value;
+      saveDraft();
+    });
+    document.getElementById('orderNotes').addEventListener('input', e => {
+      state.notes = e.target.value;
+      saveDraft();
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      state.search = e.target.value;
+      renderCatalog();
+    });
+
+    document.getElementById('btnOnlySelected').addEventListener('click', () => {
+      state.onlySelected = !state.onlySelected;
+      const btn = document.getElementById('btnOnlySelected');
+      btn.className = state.onlySelected
+        ? 'shrink-0 text-xs font-semibold px-3 py-2 rounded-xl bg-pink-600 text-white shadow-sm transition'
+        : 'shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 transition';
+      renderCatalog();
+    });
+
+    document.getElementById('categoryTabs').addEventListener('click', e => {
+      const btn = e.target.closest('.cat-tab');
+      if (!btn) return;
+      state.activeCategory = btn.dataset.cat;
+      renderCategoryTabs();
+      renderCatalog();
+    });
+
+    document.getElementById('catalogContainer').addEventListener('click', e => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const id = btn.dataset.id;
+      const current = state.quantities[id] || 0;
+      if (btn.dataset.action === 'inc') setQty(id, current + 1);
+      if (btn.dataset.action === 'dec') setQty(id, Math.max(0, current - 1));
+      renderCatalog();
+    });
+
+    document.getElementById('catalogContainer').addEventListener('input', e => {
+      const input = e.target.closest('input[data-action="input"]');
+      if (!input) return;
+      setQty(input.dataset.id, input.value);
+      updateTotals();
+    });
+
+    document.getElementById('btnOpenSummary').addEventListener('click', openSummaryModal);
+    document.getElementById('btnCloseSummary').addEventListener('click', () => {
+      document.getElementById('summaryModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnCopyOrder').addEventListener('click', async () => {
+      const text = buildOrderText();
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast('Pedido copiado al portapapeles');
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        showToast('Pedido copiado al portapapeles');
+      }
+    });
+
+    document.getElementById('btnResetAsk').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.remove('hidden');
+    });
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.add('hidden');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      state.quantities = {};
+      state.notes = '';
+      document.getElementById('orderNotes').value = '';
+      saveDraft();
+      document.getElementById('resetModal').classList.add('hidden');
+      renderCatalog();
+      showToast('Pedido limpiado');
+    });
+
+    renderCategoryTabs();
+    renderCatalog();
+  </script>
+</body>
+</html>
